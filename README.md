@@ -1,6 +1,6 @@
 # Dinimbo Racing 🏎️🦎
 
-Race an axolotl around 12 real F1 circuits, with layouts traced from the circuits' real GPS geometry — Gilles Villeneuve, Portimão, Suzuka (figure-8!), Spa-Francorchamps, Sepang, Albert Park, a floodlit night race in Singapore, the Las Vegas Strip, Baku, Silverstone, Istanbul Park and Barcelona-Catalunya. Every circuit has its own scenery theme: maples, palms, pines, neon skyscrapers, historic old-town walls or a glittering city skyline.
+Race an axolotl around 14 real F1 circuits, with layouts traced from the circuits' real GPS geometry — Gilles Villeneuve, Portimão, Suzuka (figure-8!), Spa-Francorchamps, Sepang, Albert Park, a floodlit night race in Singapore, the Las Vegas Strip, Baku, Silverstone, Istanbul Park, Barcelona-Catalunya, Miami and Zandvoort. Every circuit has its own scenery theme: maples, palms, pines, neon skyscrapers, historic old-town walls, a glittering city skyline, a Miami marina or sandy dunes.
 
 Pick your car in the menu: Yellow, Red, Sky & Silver, Orange or Navy — each with a matching axolotl driver.
 
@@ -36,6 +36,8 @@ On mobile you can tap the menu directly: **tap a flag** to jump to that circuit,
 - 🇬🇧 **Silverstone** — fast Maggotts–Becketts flicks · Hangar straight · Stowe · Copse · Club
 - 🇹🇷 **Istanbul Park** — famous Turn 8 multi-apex left · long back straight · blind crest at Turn 12
 - 🇪🇸 **Barcelona-Catalunya** — long main straight · Turn 1 Elf · sweeping S3 section · New Chicane
+- 🇺🇸 **Miami** — stadium section · Turn 1-2 chicane · long straights past the turquoise marina (boats!), with a highway intersection and pastel towers in the scenery
+- 🇳🇱 **Zandvoort** — Tarzan hairpin · banked Hugenholtz turn · Arie Luyendyk banking · sandy dune landscape with pines
 
 Races are **5 laps** long. When you finish, a podium cutscene shows the top 3 axolotls (in their car colours, with confetti) and the full race result. Press **R** (or tap) to race again, **T** for the menu.
 

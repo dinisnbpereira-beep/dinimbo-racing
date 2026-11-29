@@ -90,7 +90,7 @@ const cvs = document.getElementById("game");
 const ctx = cvs.getContext("2d");
 const W = cvs.width, H = cvs.height;
 const TRACK_W = 64;
-const GAME_VERSION = "22";
+const GAME_VERSION = "23";
 const RACE_LAPS = 5;
 let finishOrder = [];
 let podiumT = 0;
@@ -203,6 +203,26 @@ const THEMES = {
     standA: "#d97a2f", standB: "#f2e8d2",
     asphalt: "#46464e", kerbA: "#d94b4b", kerbB: "#f2f2f2", lane: "#f2f2f266",
     flora: "mixed", night: false,
+  },
+  miami: {
+    grassA: "#3f9a52", grassB: "#348a46",
+    trunk: "#7a5230", leaves: ["#2f8a3f", "#3f9a4f", "#55b35f"],
+    walls: "#f2ead8", roofs: ["#4a9cc8", "#e8708a", "#f2b23c", "#7ac8b8"],
+    standA: "#2fb3b0", standB: "#f2f2f2",
+    asphalt: "#46464e", kerbA: "#d94b4b", kerbB: "#f2f2f2", lane: "#f2f2f266",
+    flora: "miamifl", night: false,
+    towerBodies: ["#ffd1dc", "#b8e8e0", "#ffe9b8", "#c9d8f2", "#e8c8f2"],
+    density: 120, skip: 0.3, dust: "#4c7a3a",
+    water: "#2fb3b0", waterStroke: "#238a88",
+  },
+  zandvoort: {
+    grassA: "#dcc590", grassB: "#cfb57e",
+    trunk: "#5a4632", leaves: ["#2a6b3a", "#357a42", "#458a4c"],
+    walls: "#e8dcc4", roofs: ["#8a6f56", "#b5453a", "#5a6a7a"],
+    standA: "#f28a3c", standB: "#f2f2f2",
+    asphalt: "#46464e", kerbA: "#e07b28", kerbB: "#f2f2f2", lane: "#f2f2f266",
+    flora: "dunes", night: false,
+    dust: "#c9b07a", density: 130, skip: 0.4,
   },
 };
 
@@ -390,6 +410,42 @@ const TRACKS = [
       [1631.4,272],[1579,444.7],
     ],
   },
+  {
+    id: "miami", name: "Miami", flag: "\ud83c\uddfa\ud83c\uddf8",
+    corners: "stadium section · Turn 1-2 chicane · long straights past the marina",
+    theme: "miami",
+    lake: [
+      [700,1740],[790,1670],[920,1640],[1060,1650],[1190,1700],[1280,1760],
+      [1300,1830],[1230,1890],[1090,1920],[940,1930],[800,1910],[700,1850],
+    ],
+    pts: [
+      [986.9,820.9],[1174.2,940.8],[1229.3,1010.8],[1151.8,1223.8],
+      [1076.2,1293.7],[1006.6,1314.5],[896.8,1307.2],[525.8,1122.3],
+      [317.9,1149.4],[118,1090.4],[52.3,1105.7],[3.9,1148.8],
+      [0,1229.6],[48.1,1260.5],[305.4,1302.3],[686.9,1307.1],
+      [1093.8,1403],[1281.5,1378.2],[1605.9,1260.5],[1777.6,1176.9],
+      [1856.2,1114],[1851.6,957.8],[1974.3,870.3],[2000,817.6],
+      [1998.6,727.4],[1971.2,682],[1840.2,653.9],[311.3,597],
+      [252.7,627.1],[275.3,666],[332.7,696.2],[402.3,701.5],
+      [583.1,656.9],[693.7,662.7],
+    ],
+  },
+  {
+    id: "zandvoort", name: "Zandvoort", flag: "\ud83c\uddf3\ud83c\uddf1",
+    corners: "Tarzan hairpin · banked Hugenholtz turn · Arie Luyendyk banking in the dunes",
+    theme: "zandvoort",
+    pts: [
+      [228.6,906.3],[480.1,306],[599.9,161.1],[653.9,185.9],
+      [650.5,321.9],[539.6,700.9],[391.9,880],[419.2,928.9],
+      [789.7,898.1],[1136,919.7],[1517.1,792.8],[1690.3,782.9],
+      [1906,837.6],[1976.6,912.3],[2000,1012.1],[1950.7,1168.3],
+      [1799.8,1414.2],[1726,1486.9],[1629.4,1513.4],[1474.5,1471.2],
+      [1391.4,1368.1],[1424.7,1298.6],[1690.4,1149.9],[1698.2,1076.8],
+      [1583.8,1005.5],[1179.4,1013.2],[684.7,1163.3],[513.5,1175.7],
+      [464.7,1282.7],[496.3,1728.9],[441.4,1804.7],[290.6,1838.9],
+      [87.3,1762.8],[23.8,1676.2],[0,1570],[28.8,1402.5],
+    ],
+  },
 ];
 
 // ---------------- spline ----------------
@@ -428,6 +484,7 @@ let worldB = { minx: 0, miny: 0, maxx: WORLD, maxy: WORLD };
 let blobs = [];
 let scenery = [];
 let stands = [];
+let landmarks = [];
 let lakePath = [];
 let trackPath = null;
 let lastNorm = null;
@@ -542,6 +599,7 @@ function loadTrack(i) {
     });
   }
   scenery = [];
+  landmarks = [];
   const clear = TRACK_W / 2 + 55;
   const gstep = curTheme.density || 150, gskip = curTheme.skip ?? 0.5;
   for (let gx = worldB.minx + 80; gx < worldB.maxx - 80; gx += gstep) {
@@ -557,6 +615,8 @@ function loadTrack(i) {
       else if (curTheme.flora === "oldcity") type = r < 0.55 ? "house" : (r < 0.72 ? "tree" : (r < 0.92 ? "tower" : "palm"));
       else if (curTheme.flora === "palm") type = r < 0.8 ? "palm" : "house";
       else if (curTheme.flora === "mixed") type = r < 0.4 ? "palm" : (r < 0.85 ? "tree" : "house");
+      else if (curTheme.flora === "miamifl") type = r < 0.42 ? "tower" : (r < 0.78 ? "palm" : "house");
+      else if (curTheme.flora === "dunes") type = r < 0.42 ? "dune" : (r < 0.8 ? "pine" : "house");
       else type = r < 0.78 ? curTheme.flora : "house";
       const o = {
         type, x, y, s: 0.8 + Math.random() * 0.5, r: Math.random() * Math.PI * 2,
@@ -626,6 +686,23 @@ function loadTrack(i) {
       scenery.push({ type: "flame", x: base[0], y: base[1], w: 38, h: 138, r: 0.05 });
       scenery.push({ type: "flame", x: base[0] + 60, y: base[1] + 12, w: 30, h: 96, r: 0.14 });
     }
+  }
+  if (TRACKS[i].theme === "miami") {
+    // boats on the marina water
+    if (lakePath.length) {
+      let bx = 0, by = 0;
+      for (const p of lakePath) { bx += p[0]; by += p[1]; }
+      bx /= lakePath.length; by /= lakePath.length;
+      landmarks.push({ type: "boat", x: bx - 75, y: by - 25, a: -0.55 });
+      landmarks.push({ type: "boat", x: bx + 20, y: by + 38, a: 0.4 });
+      landmarks.push({ type: "boat", x: bx + 100, y: by - 45, a: 1.15 });
+    }
+    // highway intersection off-track, not part of the circuit
+    let hwc = null;
+    for (const c of [[900, 250], [1000, 250], [800, 260], [1100, 300], [700, 300]]) {
+      if (distToTrack(c[0], c[1]) > 130) { hwc = c; break; }
+    }
+    if (hwc) landmarks.push({ type: "hwy", x: hwc[0], y: hwc[1] });
   }
   cam.x = samples[0][0]; cam.y = samples[0][1];
   cam2.x = samples[0][0]; cam2.y = samples[0][1];
@@ -1044,11 +1121,11 @@ function drawStand(s) {
 
 function drawLake() {
   if (!lakePath.length) return;
-  ctx.fillStyle = "#3f7fb5";
+  ctx.fillStyle = curTheme.water || "#3f7fb5";
   ctx.beginPath();
   lakePath.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#2f6391"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = curTheme.waterStroke || "#2f6391"; ctx.lineWidth = 4; ctx.stroke();
   let cx = 0, cy = 0;
   for (const p of lakePath) { cx += p[0]; cy += p[1]; }
   cx /= lakePath.length; cy /= lakePath.length;
@@ -1100,6 +1177,75 @@ function drawFlame(o) {
   ctx.restore();
 }
 
+function drawBoat(o) {
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.rotate(o.a);
+  ctx.fillStyle = "rgba(0,40,60,.25)";
+  ctx.beginPath(); ctx.ellipse(2, 5, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#f2f2f2";
+  ctx.beginPath();
+  ctx.moveTo(-22, -8); ctx.quadraticCurveTo(0, -14, 20, -6);
+  ctx.quadraticCurveTo(24, 0, 18, 6); ctx.lineTo(-18, 7);
+  ctx.quadraticCurveTo(-26, 2, -22, -8);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#d94b4b"; ctx.fillRect(-16, -3, 26, 3);
+  ctx.fillStyle = "#e8e0d0"; ctx.fillRect(-8, -13, 12, 8);
+  ctx.strokeStyle = "#5a4632"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(4, -6); ctx.lineTo(4, -32); ctx.stroke();
+  ctx.fillStyle = "#4a9cc8";
+  ctx.beginPath(); ctx.moveTo(4, -32); ctx.lineTo(21, -10); ctx.lineTo(4, -10);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawHwy(o) {
+  const x = o.x, y = o.y;
+  // ground-level road (horizontal)
+  ctx.fillStyle = "#55555e";
+  ctx.fillRect(x - 520, y - 22, 1040, 44);
+  ctx.strokeStyle = "#f2f2f266"; ctx.lineWidth = 3; ctx.setLineDash([24, 20]);
+  ctx.beginPath(); ctx.moveTo(x - 500, y); ctx.lineTo(x + 500, y); ctx.stroke();
+  ctx.setLineDash([]);
+  // elevated road (vertical) on pillars
+  ctx.fillStyle = "#3a3a42";
+  for (let py = y - 240; py <= y + 200; py += 88) {
+    ctx.fillRect(x - 28, py - 5, 10, 10);
+    ctx.fillRect(x + 18, py - 5, 10, 10);
+  }
+  ctx.fillStyle = "#6a6a76";
+  ctx.fillRect(x - 20, y - 260, 40, 480);
+  ctx.fillStyle = "#8a8a96";
+  ctx.fillRect(x - 24, y - 260, 5, 480);
+  ctx.fillRect(x + 19, y - 260, 5, 480);
+  ctx.strokeStyle = "#f2f2f288"; ctx.lineWidth = 3; ctx.setLineDash([20, 18]);
+  ctx.beginPath(); ctx.moveTo(x, y - 250); ctx.lineTo(x, y + 210); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawLandmarks() {
+  for (const m of landmarks) {
+    if (m.type === "boat") { if (onScreen(m.x, m.y, 120)) drawBoat(m); }
+    else if (m.type === "hwy") { if (onScreen(m.x, m.y, 600)) drawHwy(m); }
+  }
+}
+
+function drawDune(o) {
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.rotate(o.r);
+  const s = o.s || 1;
+  ctx.fillStyle = "rgba(120,95,50,.22)";
+  ctx.beginPath(); ctx.ellipse(4, 6, 46 * s, 20 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e3cd96";
+  ctx.beginPath(); ctx.ellipse(0, 0, 44 * s, 18 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#d3b877";
+  ctx.beginPath(); ctx.ellipse(-6 * s, 4 * s, 30 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#f0dda6"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-30 * s, -6 * s); ctx.quadraticCurveTo(0, -16 * s, 30 * s, -4 * s); ctx.stroke();
+  ctx.restore();
+}
+
 function drawSceneryObjects() {
   for (const s of stands) {
     if (onScreen(s.x, s.y, 140)) drawStand(s);
@@ -1113,6 +1259,7 @@ function drawSceneryObjects() {
     else if (o.type === "tower") drawTower(o);
     else if (o.type === "sphere") drawSphere(o);
     else if (o.type === "flame") drawFlame(o);
+    else if (o.type === "dune") drawDune(o);
     else drawHouse(o);
   }
 }
@@ -1713,6 +1860,7 @@ function drawWorld(camObj, vx, vy, vw, vh, zoom) {
   view = { x: camObj.x, y: camObj.y, w: vw, h: vh, zoom };
   drawScenery();
   drawLake();
+  drawLandmarks();
   drawSceneryObjects();
   drawTrack();
   for (const p of particles) {
