@@ -36,7 +36,7 @@ On mobile you can tap the menu directly: **tap a flag** to jump to that circuit,
 - 🇬🇧 **Silverstone** — fast Maggotts–Becketts flicks · Hangar straight · Stowe · Copse · Club
 - 🇹🇷 **Istanbul Park** — famous Turn 8 multi-apex left · long back straight · blind crest at Turn 12
 - 🇪🇸 **Barcelona-Catalunya** — long main straight · Turn 1 Elf · sweeping S3 section · New Chicane
-- 🇺🇸 **Miami** — stadium section · Turn 1-2 chicane · long straights past the turquoise marina (boats!), with a highway intersection and pastel towers in the scenery
+- 🇺🇸 **Miami** — stadium section · Turn 1-2 chicane · long straights past the turquoise marina — the whole ground is blue ocean with boats floating everywhere, palm trees and pastel towers
 - 🇳🇱 **Zandvoort** — Tarzan hairpin · banked Hugenholtz turn · Arie Luyendyk banking · sandy dune landscape with pines
 
 Races are **5 laps** long. When you finish, a podium cutscene shows the top 3 axolotls (in their car colours, with confetti) and the full race result. Press **R** (or tap) to race again, **T** for the menu.
