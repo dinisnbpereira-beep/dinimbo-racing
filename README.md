@@ -39,4 +39,6 @@ On mobile you can tap the menu directly: **tap a flag** to jump to that circuit,
 
 Races are **5 laps** long. When you finish, a podium cutscene shows the top 3 axolotls (in their car colours, with confetti) and the full race result. Press **R** (or tap) to race again, **T** for the menu.
 
+**Stats board**: press **S** (or tap the 📊 stats button, top-left of the menu) to see your races, wins, podiums and best lap for every circuit. Stats are saved on your device.
+
 Grass slows you down, so stay on the asphalt. Best lap is saved locally per circuit.

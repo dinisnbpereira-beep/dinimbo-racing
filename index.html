@@ -90,10 +90,14 @@ const cvs = document.getElementById("game");
 const ctx = cvs.getContext("2d");
 const W = cvs.width, H = cvs.height;
 const TRACK_W = 64;
-const GAME_VERSION = "21";
+const GAME_VERSION = "22";
 const RACE_LAPS = 5;
 let finishOrder = [];
 let podiumT = 0;
+let showStats = false;
+let statsData = {};
+try { statsData = JSON.parse(localStorage.getItem("dinimbo_stats") || "{}") || {}; } catch (err) { statsData = {}; }
+function saveStats() { try { localStorage.setItem("dinimbo_stats", JSON.stringify(statsData)); } catch (err) {} }
 const WORLD = 2000;              // max world dimension of a circuit
 const ZOOM = 1.9;                // follow-camera zoom
 
@@ -679,6 +683,7 @@ const keys = {};
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (["w","a","s","d","r","t","c","arrowup","arrowdown","arrowleft","arrowright","enter"," "].includes(k)) e.preventDefault();
+  if (state === "menu" && showStats) { showStats = false; return; }
   if (k === "c") { carIdx = (carIdx + 1) % CARS.length; saveCar(); }
   if (state === "podium") {
     if (k === "t" || k === "escape") { state = "menu"; menuSel = 0; placeAtStart(); syncPads(); }
@@ -686,6 +691,7 @@ window.addEventListener("keydown", e => {
     return;
   }
   if (state === "menu") {
+    if (k === "s") { showStats = true; return; }
     if (k === "arrowup") menuSel = (menuSel + 3) % 4;
     if (k === "arrowdown") menuSel = (menuSel + 1) % 4;
     const left = k === "a" || k === "arrowleft";
@@ -722,6 +728,23 @@ function findNearest(c) {
   }
   c.nearest = best;
   return Math.sqrt(bd);
+}
+
+// ---------------- stats ----------------
+function recordRace() {
+  const humans = players === 2 ? [car, car2] : [car];
+  for (const h of humans) {
+    const rank = finishOrder.indexOf(h) + 1;
+    if (rank < 1) continue;
+    const p = h === car ? 1 : 2;
+    const id = TRACKS[trackIdx].id;
+    const s = statsData[id] = statsData[id] || {};
+    const e = s["p" + p] = s["p" + p] || { races: 0, wins: 0, podiums: 0 };
+    e.races++;
+    if (rank === 1) e.wins++;
+    if (rank <= 3) e.podiums++;
+  }
+  saveStats();
 }
 
 // ---------------- AI rivals ----------------
@@ -871,6 +894,7 @@ function update() {
 
   const humans = players === 2 ? [car, car2] : [car];
   if (humans.every(h => h.finished)) {
+    recordRace();
     state = "podium";
     podiumT = 0;
     syncPads();
@@ -1365,10 +1389,87 @@ function drawTrackPreview(cx, cy, maxW, maxH) {
   ctx.restore();
 }
 
+function drawStatsBoard() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0d1524"); g.addColorStop(1, "#1c2d4d");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 36px 'Comfortaa', sans-serif";
+  ctx.fillText("YOUR STATS", W / 2, 64);
+  ctx.font = "15px 'Comfortaa', sans-serif";
+  ctx.fillStyle = "#ffe066";
+  ctx.fillText("5-lap races · wins & podiums per circuit", W / 2, 92);
+
+  ctx.font = "bold 14px 'Comfortaa', sans-serif";
+  ctx.fillStyle = "#ffffffaa";
+  ctx.textAlign = "left";
+  ctx.fillText("CIRCUIT", 60, 130);
+  ctx.textAlign = "center";
+  ctx.fillText("RACES", 430, 130);
+  ctx.fillText("WINS", 540, 130);
+  ctx.fillText("PODIUMS", 660, 130);
+  ctx.fillText("BEST LAP", 800, 130);
+
+  let totR = 0, totW = 0, totP = 0;
+  for (let i = 0; i < TRACKS.length; i++) {
+    const y = 162 + i * 34;
+    const t = TRACKS[i];
+    const e = (statsData[t.id] || {}).p1 || { races: 0, wins: 0, podiums: 0 };
+    totR += e.races; totW += e.wins; totP += e.podiums;
+    if (i === trackIdx) {
+      ctx.fillStyle = "rgba(255,224,102,.12)";
+      ctx.fillRect(40, y - 22, W - 80, 30);
+    }
+    ctx.textAlign = "left";
+    ctx.font = (i === trackIdx ? "bold " : "") + "16px 'Comfortaa', sans-serif";
+    ctx.fillStyle = i === trackIdx ? "#ffe066" : "#fff";
+    ctx.fillText(t.flag + "  " + t.name, 60, y);
+    ctx.textAlign = "center";
+    ctx.font = "16px 'Comfortaa', sans-serif";
+    ctx.fillStyle = "#ffffffcc";
+    ctx.fillText(e.races || "–", 430, y);
+    ctx.fillStyle = e.wins ? "#ffd23e" : "#ffffff66";
+    ctx.fillText(e.wins || "–", 540, y);
+    ctx.fillStyle = e.podiums ? "#e8d9b0" : "#ffffff66";
+    ctx.fillText(e.podiums || "–", 660, y);
+    ctx.fillStyle = "#ffffffcc";
+    ctx.fillText(fmt(Number(localStorage.getItem(bestKey(i)) || 0)), 800, y);
+  }
+  const totY = 162 + TRACKS.length * 34 + 18;
+  ctx.font = "bold 17px 'Comfortaa', sans-serif";
+  ctx.fillStyle = "#8ef2a2";
+  ctx.fillText("total   " + totR + " races   ·   " + totW + " wins   ·   " + totP + " podiums", W / 2, totY);
+  let p2 = { races: 0, wins: 0, podiums: 0 };
+  for (const t of TRACKS) {
+    const e2 = (statsData[t.id] || {}).p2;
+    if (e2) { p2.races += e2.races; p2.wins += e2.wins; p2.podiums += e2.podiums; }
+  }
+  if (p2.races) {
+    ctx.font = "15px 'Comfortaa', sans-serif";
+    ctx.fillStyle = "#7ecbff";
+    ctx.fillText("P2   " + p2.races + " races   ·   " + p2.wins + " wins   ·   " + p2.podiums + " podiums", W / 2, totY + 26);
+  }
+  ctx.font = "bold 15px 'Comfortaa', sans-serif";
+  ctx.fillStyle = "#ffe066";
+  ctx.fillText("S / tap — back to menu", W / 2, totY + (p2.races ? 58 : 32));
+  ctx.textAlign = "left";
+}
+
 function drawMenu() {
   const trk = TRACKS[trackIdx];
   ctx.fillStyle = "rgba(8,14,24,.78)";
   ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "rgba(255,255,255,.10)";
+  rr(16, 14, 134, 40, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 2;
+  rr(16, 14, 134, 40, 12); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px 'Comfortaa', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("📊 stats (S)", 83, 40);
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#fff";
@@ -1565,6 +1666,8 @@ function menuTap(e) {
   const r = cvs.getBoundingClientRect();
   const x = (e.clientX - r.left) * cvs.width / r.width;
   const y = (e.clientY - r.top) * cvs.height / r.height;
+  if (showStats) { showStats = false; return; }
+  if (x >= 16 && x <= 150 && y >= 12 && y <= 56) { showStats = true; return; }
   if (y >= 438 && y <= 492) {
     let best = -1, bd = 34;
     for (let i = 0; i < TRACKS.length; i++) {
@@ -1676,7 +1779,8 @@ function frame() {
   update();
   if (state === "menu") {
     drawWorld(cam, 0, 0, W, H, ZOOM);
-    drawMenu();
+    if (showStats) drawStatsBoard();
+    else drawMenu();
   } else if (state === "podium") {
     drawPodium();
   } else if (players === 2) {
