@@ -90,7 +90,7 @@ const cvs = document.getElementById("game");
 const ctx = cvs.getContext("2d");
 const W = cvs.width, H = cvs.height;
 const TRACK_W = 64;
-const GAME_VERSION = "24";
+const GAME_VERSION = "25";
 const RACE_LAPS = 5;
 let finishOrder = [];
 let podiumT = 0;
@@ -912,7 +912,7 @@ function collide() {
 function stepCar(c, inp, pNum) {
   if (inp.gas) {
     if (!c.started) c.started = true;
-    c.speed += c.offTrack ? 0.05 : 0.15;
+    c.speed += c.offTrack ? 0.03 : 0.06;
   } else if (inp.brake) {
     c.speed -= c.speed > 0 ? 0.3 : 0.08;
   } else {
